@@ -1,0 +1,58 @@
+name: Daily retrain
+
+on:
+  schedule:
+    - cron: "47 9 * * *"   # every day, 4:47 AM New York time (winter)
+  workflow_dispatch: {}      # lets the owner run it by hand from the Actions tab
+
+permissions:
+  contents: write
+
+concurrency:
+  group: retrain
+  cancel-in-progress: false
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: pip install pandas numpy
+
+      - name: Download every NFL result
+        run: |
+          mkdir -p data out
+          curl -sSL --fail -o data/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
+          test "$(wc -l < data/games.csv)" -gt 7000
+
+      - name: Retrain the model
+        run: python3 -I model.py data/games.csv out/
+
+      - name: Sanity-check the new data
+        run: |
+          python3 - <<'EOF'
+          import json
+          new = json.load(open('out/nfl_data.json'))
+          old = json.load(open('nfl_data.json'))
+          assert len(new['teams']) == 32, 'teams'
+          assert 0.55 <= new['backtest']['acc'] <= 0.75, 'accuracy out of range'
+          assert new['lastPlayed'] >= old['lastPlayed'], 'older results than before'
+          print('ok', new['lastPlayed'], new['seasonRec'])
+          EOF
+
+      - name: Publish
+        run: |
+          cp out/nfl_data.json nfl_data.json
+          git config user.name "gridiron-bot"
+          git config user.email "gridiron-bot@users.noreply.github.com"
+          git add nfl_data.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Daily retrain: results through $(python3 -c "import json;print(json.load(open('nfl_data.json'))['lastPlayed'])")"
+          git push
