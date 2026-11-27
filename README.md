@@ -8,4 +8,6 @@ NFL game predictions based on 20 seasons of results: winner and win chance, fina
 - `model.py` trains the model. It replays every game since 2005, tests hundreds of settings, checks itself on five seasons it never saw, and writes `nfl_data.json`.
 - `.github/workflows/update.yml` runs every morning. It downloads the newest results, retrains the model and publishes the new data file.
 
-Data: [nflverse](https://github.com/nflverse/nfldata). Predictions are probabilities, not guarantees, and not betting advice.
+Data: game results and closing lines from [nfldata by Lee Sharpe, via nflverse](https://github.com/nflverse/nfldata).
+
+Independent fan project, not affiliated with, endorsed or sponsored by the NFL or any team. Team names are used only to identify teams. Predictions are probabilities, not guarantees; this site takes no bets and gives no betting advice.
