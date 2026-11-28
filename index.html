@@ -84,6 +84,29 @@ pre{background:var(--card);padding:12px;border-radius:10px;font-size:13px}
 span.code{display:none}
 @media(max-width:600px){span.full{display:none}span.code{display:inline}}
 footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+.sub{font-size:15px;color:var(--muted);margin:0 0 4px}
+.glance{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.glance a{display:inline-flex;align-items:center;gap:6px;text-decoration:none;padding:8px 12px;min-height:40px;border-radius:99px;background:var(--card);font:700 18px "Barlow Condensed",sans-serif}
+.glance a small{font:500 14px Inter,sans-serif;color:var(--muted)}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px}
+.pick{background:var(--card);border-radius:14px;padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;cursor:pointer;scroll-margin-top:16px}
+.pick:hover{outline:2px solid var(--line)}
+.pick .when{font-size:14px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tmr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;font-size:16px}
+.tmr .pc{font:700 22px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.tmr.win{font-weight:700}.tmr.win .pc{font-size:30px}
+.tmr:not(.win){color:var(--muted)}
+.tag{font:700 12px Inter,sans-serif;letter-spacing:.02em;background:var(--ink);color:var(--bg);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.pbar{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--line)}
+.pbar i{display:block;height:100%}
+.verdict{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:6px 0 0}
+.conf{display:inline-block;font:600 13px Inter,sans-serif;border-radius:99px;padding:2px 9px;margin-left:8px;vertical-align:4px;background:var(--line);color:var(--ink)}
+.conf.c3{background:var(--good);color:var(--bg)}.conf.c2{background:var(--turf);color:var(--chalk)}.conf.c0{background:var(--red);color:#fff}
+.facts{font-size:15px;margin:0}.facts b{font-variant-numeric:tabular-nums}
+.wxl{font-size:15px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}
+.wxl svg{width:16px;height:16px;vertical-align:-3px;margin-right:3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.wxl .eff{flex-basis:100%;font-size:14px;color:var(--muted)}
+.wxl .hi{color:var(--red);font-weight:600}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted);font-size:12px}.stack td:empty{display:none}.score .tm{font-size:19px}.field svg{height:150px}.field{min-height:150px}}
 @media(prefers-reduced-motion:no-preference){#ball{transition:transform .5s ease}#terrA,#terrH{transition:width .5s ease,x .5s ease}}
 </style>
@@ -96,12 +119,20 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
     <p>NFL predictions from 20 seasons of results, retrained every day and after every screenshot you give it.</p>
     <div class="meta"><span id="mUpd">Loading data…</span><span id="mRec"></span><span id="mLearn"></span></div>
     <nav id="nav">
-      <a href="#predict">Predict</a><a href="#slate">This week</a><a href="#ratings">Ratings</a><a href="#history">20-year history</a><a href="#learn">Teach it</a><a href="#model">How it learns</a><a href="#guide">Build guide</a>
+      <a href="#picks">This weekend</a><a href="#predict">Predict</a><a href="#slate">Schedule</a><a href="#ratings">Ratings</a><a href="#history">20-year history</a><a href="#learn">Teach it</a><a href="#model">How it learns</a><a href="#guide">Build guide</a>
     </nav>
   </div>
 </header>
 
 <main>
+<section data-view="picks" class="band"><div class="wrap">
+  <h2 id="pkTitle">This weekend's picks</h2>
+  <p class="sub" id="pkSub"></p>
+  <div class="glance" id="pkGlance" aria-label="Every pick at a glance"></div>
+  <p class="note">Our pick mixes the model with the Vegas line when there is one, the blend that picked the most winners in testing. <b>Strong pick</b> 75%+ · <b>Solid</b> 62–74% · <b>Lean</b> 55–61% · <b>Toss-up</b> under 55%. Weather is the kickoff forecast at each stadium and goes straight into the prediction. Tap a game to open it in the predictor.</p>
+  <div class="picks" id="pkBox"></div>
+</div></section>
+
 <section data-view="predict" class="band"><div class="wrap">
   <div class="score" aria-live="polite">
     <div class="side"><span class="tm" id="nA">—</span><span class="pts num" id="sA">–</span></div>
@@ -126,14 +157,15 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
     <label class="chk"><input id="chkN" type="checkbox"> Neutral site</label>
     <div class="row"><button id="btnSwap" type="button">Swap sides</button></div>
   </div>
-  <p class="note">Pick a backup quarterback and the model applies what it learned a backup costs. Other injuries are your own estimate: −1 or −2 for a key starter. Vegas lines and listed starters fill in automatically for scheduled games.</p>
+  <p class="note" id="wxNote"></p>
+  <p class="note">Pick a backup quarterback and the model applies what it learned a backup costs. Other injuries are your own estimate: −1 or −2 for a key starter. Vegas lines, listed starters and the kickoff weather forecast fill in automatically for scheduled games.</p>
   <h3>Head to head since <span class="yr"></span></h3>
   <div id="h2h"></div>
 </div></section>
 
 <section data-view="slate" class="band"><div class="wrap">
   <h2>Upcoming games</h2>
-  <p class="note">Tap a game to open it in the predictor. "Edge" is how far the model's spread sits from Vegas.</p>
+  <p class="note">Tap a game to open it in the predictor. "Edge" is how far the model's spread sits from Vegas. Weather is the kickoff forecast (games up to 10 days out); it is already counted in each prediction.</p>
   <div id="slateBox"></div>
   <h3>Latest results: did the model call them?</h3>
   <div class="scroll"><table class="stack" id="resTbl"></table></div>
@@ -214,6 +246,7 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
   <h3>Sources</h3>
   <ul class="note">
     <li><a href="https://github.com/nflverse/nfldata">nfldata by Lee Sharpe, via nflverse</a>: every game, score and closing line, 1999 to today</li>
+    <li><a href="https://open-meteo.com/">Open-Meteo</a>: hourly kickoff forecasts (temperature, wind, gusts, rain chance) for every stadium, CC BY 4.0</li>
     <li><a href="https://www.nfl.com/news/nfl-announces-new-playing-rules-bylaws-resolutions-for-2026">NFL.com: 2026 playing rules</a></li>
     <li><a href="https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/owners-pass-a-rule-guaranteeing-each-team-a-possession-in-overtime">ProFootballTalk: overtime rule</a></li>
   </ul>
@@ -229,6 +262,7 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
     <li><b>Build the page.</b> One <code>index.html</code> file with HTML for the layout, CSS for the look and JavaScript that loads the data file and does every prediction in your browser.</li>
     <li><b>Publish it.</b> The public copy is a GitHub repository with GitHub Pages turned on: upload <code>index.html</code> and <code>nfl_data.json</code>, open <b>Settings → Pages</b>, pick the main branch. Visitors can use the site but only the owner can change it.</li>
     <li><b>Keep it updated.</b> A GitHub Action (<code>.github/workflows/update.yml</code>) runs every morning: it downloads the newest results, reruns <code>model.py</code> and commits the new data file, so ratings track every game with nobody touching it.</li>
+    <li><b>Add the weather.</b> <code>weather.py</code> looks up each stadium's forecast for the three hours from kickoff (Open-Meteo, free, no key) and writes it into the data file; a second Action (<code>weather.yml</code>) refreshes it every 3 hours. Domes count as indoors; retractable roofs are assumed closed.</li>
     <li><b>Teach it in between.</b> Use the Teach it tab after a game to update ratings before the morning rebuild.</li>
   </ol>
   <h3>The core formulas</h3>
@@ -237,7 +271,7 @@ footer{border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 </main>
 <footer class="band"><div class="wrap">
   <p>Predictions are probabilities, not guarantees. Even the best models pick about two of every three NFL winners. For fun and analysis only: this site takes no bets and gives no betting advice. If gambling is a problem for you or someone you know, call 1-800-GAMBLER.</p>
-  <p>Independent fan project. Not affiliated with, endorsed or sponsored by the NFL or any team; team names and abbreviations are used only to identify teams. Game results and betting lines come from <a href="https://github.com/nflverse/nfldata">Lee Sharpe's nfldata via nflverse</a>. The site stores nothing about visitors; results you teach it stay in your own browser.</p>
+  <p>Independent fan project. Not affiliated with, endorsed or sponsored by the NFL or any team; team names and abbreviations are used only to identify teams. Game results and betting lines come from <a href="https://github.com/nflverse/nfldata">Lee Sharpe's nfldata via nflverse</a>. <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a> (CC BY 4.0). The site stores nothing about visitors; results you teach it stay in your own browser.</p>
 </div></footer>
 
 <script>
@@ -309,6 +343,40 @@ function teach(r){
   learned.push(r);store.set(learned);renderAll();return 'Learned: '+r.a+' '+r.as+', '+r.h+' '+r.hs+'.';
 }
 
+/* ---------- weather ---------- */
+const wxOf=g=>(D.weather&&D.weather.games&&D.weather.games[g[3]+'-'+g[4]+'-'+g[1]])||null;
+const RETRACT=['ARI','ATL','DAL','HOU','IND'];
+function roofOf(g){const w=wxOf(g);if(w)return w.roof==='open'?'outdoors':w.roof==='retractable'?'closed':w.roof;return g[9]||(RETRACT.includes(g[4])?'closed':'outdoors')}
+function gameOpts(g){const w=wxOf(g),roof=roofOf(g),out=roof!=='dome'&&roof!=='closed';
+  return {neutral:g[5],line:g[6],tot:g[7],rest:g[8],roof,wind:out&&w&&w.w!=null?w.w:0,temp:out&&w&&w.t!=null?w.t:'',qbA:g[12]||null,qbH:g[13]||null}}
+const ICON={t:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/></svg>',
+  w:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h8"/></svg>',
+  r:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>',
+  d:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18a9 9 0 0 1 18 0zM3 18h18"/></svg>'};
+function wxShort(g){const w=wxOf(g),roof=roofOf(g);
+  if(roof==='dome')return 'Indoors';
+  if(!w||w.t==null)return roof==='closed'?'Roof closed':'Forecast soon';
+  return roof==='closed'?`Roof closed (${w.t}°F out)`:`${w.t}°F · ${w.w} mph`+(w.p>=50?` · ${w.p}% rain`:'')}
+function wxEffect(o){const T=D.params.t;const d=o.roof==='dome'||o.roof==='closed';const L=[];
+  if(d){if(Math.abs(T.dome)>=.1)L.push(`Indoors adds ${T.dome.toFixed(1)} pts to the expected total.`);return L}
+  const w=+o.wind||0;if(w>=15)L.push(`Strong wind takes ${Math.abs(T.w15).toFixed(1)} pts off the expected total.`);else if(w>=10)L.push(`Wind takes ${Math.abs(T.w10).toFixed(1)} pts off the expected total.`);
+  if(o.temp!==''&&o.temp!=null&&+o.temp<=32)L.push(`Freezing: ${T.cold>=0?'+':''}${T.cold.toFixed(1)} pts on the total.`);
+  return L}
+function wxLine(g,o){const w=wxOf(g),roof=o.roof,st=w&&w.st?esc(w.st):'';
+  let h='';
+  if(roof==='dome')h=`<span>${ICON.d}Indoors${st?' · '+st:''}</span>`;
+  else if(!w||w.t==null)h=`<span>${ICON.t}${roof==='closed'?'Retractable roof, expected closed':'Kickoff forecast appears about 10 days out'}</span>`;
+  else{
+    if(roof==='closed')h+=`<span>${ICON.d}Roof expected closed</span><span class="note">Outside: ${w.t}°F, wind ${w.w} mph</span>`;
+    else{h+=`<span${w.t<=32?' class="hi"':''}>${ICON.t}${w.t}°F</span><span${w.w>=10?' class="hi"':''}>${ICON.w}Wind ${w.w} mph${w.g!=null&&w.g>=w.w+8?` (gusts ${w.g})`:''}</span>`;
+      if(w.p!=null)h+=`<span${w.p>=50?' class="hi"':''}>${ICON.r}${w.p}% ${/snow/i.test(w.sky||'')?'snow':'rain'}</span>`;
+      if(w.sky)h+=`<span class="note">${esc(w.sky)}</span>`}
+  }
+  const eff=wxEffect(o);if(eff.length)h+=`<span class="eff">${esc(eff.join(' '))}</span>`;
+  return `<div class="wxl">${h}</div>`}
+const kick=t=>{if(!t)return 'TBD';const [H,M]=t.split(':').map(Number);return `${H%12||12}:${String(M).padStart(2,'0')} ${H<12?'AM':'PM'} ET`};
+const nick=t=>nm(t).split(' ').slice(-1)[0];
+
 /* ---------- predictor view ---------- */
 const optFill=sel=>{sel.innerHTML=CODES.map(c=>`<option value="${c}">${esc(nm(c))}</option>`).join('')};
 function sched(a,h){return D.schedule.find(g=>g[3]===a&&g[4]===h)}
@@ -321,7 +389,10 @@ function fillGame(a,h){
   $('selA').value=a;$('selH').value=h;const g=sched(a,h);
   $('inLine').value=g&&g[6]!=null?g[6]:'';$('inTot').value=g&&g[7]!=null?g[7]:'';
   $('inRest').value=g?clamp(g[8],-7,7):0;$('chkN').checked=g?g[5]:false;
-  $('selRoof').value=g&&(g[9]==='dome'||g[9]==='closed')?'dome':'outdoors';
+  const go=g?gameOpts(g):null,wx=g?wxOf(g):null;
+  $('selRoof').value=go&&(go.roof==='dome'||go.roof==='closed')?'dome':'outdoors';
+  $('inWind').value=go?go.wind:0;$('inTemp').value=go&&go.temp!==''?go.temp:(wx&&wx.t!=null?wx.t:55);
+  $('wxNote').textContent=!g?'':go.roof==='dome'?`Indoors${wx&&wx.st?' at '+wx.st:''}: weather does not apply.`:wx&&wx.t!=null?`Kickoff forecast${wx.st?' at '+wx.st:''}: ${wx.t}°F, wind ${wx.w} mph${wx.g!=null?', gusts '+wx.g:''}${wx.p!=null?', '+wx.p+'% chance of rain':''}${go.roof==='closed'?' (retractable roof, expected closed)':''}. Source: Open-Meteo, ${D.weather.fetched}.`:go.roof==='closed'?'Retractable roof, expected closed.':'No forecast yet: it appears about 10 days before kickoff. Wind and temperature are set to calm and mild.';
   $('inAdjA').value=0;$('inAdjH').value=0;
   qbFill($('selQA'),a,g&&g[12]);qbFill($('selQH'),h,g&&g[13]);
 }
@@ -363,16 +434,54 @@ function renderPredict(){
   $('h2h').innerHTML=games.length?`<p><b>${esc(a)} ${wa}–${wh} ${esc(h)}</b> in ${games.length} meetings.</p><div class="scroll"><table><thead><tr><th>Season</th><th>Away</th><th class="n">Score</th><th>Home</th></tr></thead><tbody>${games.slice(0,12).map(g=>`<tr><td>${g[0]}${g[1]==='REG'?'':' playoff'}</td><td>${esc(g[2])}</td><td class="n">${g[3]}–${g[5]}</td><td>${esc(g[4])}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">No meetings in this span.</p>';
 }
 
+/* ---------- this weekend's picks ---------- */
+function bestPick(g){
+  const o=gameOpts(g),r=predict(g[3],g[4],o),P=D.params;
+  const hasV=r.line!=null,pH=hasV?r.pB:r.pH,m=hasV?r.mB:r.m;
+  const tt=r.tot!=null?P.blendT*r.t+(1-P.blendT)*r.tot:r.t;
+  let hs=Math.max(0,Math.round((tt+m)/2)),as=Math.max(0,Math.round((tt-m)/2));
+  if(hs===as){if(m>=0)hs++;else as++}
+  if(hs>as&&pH<.5||as>hs&&pH>=.5){const x=hs;hs=as;as=x}
+  const win=pH>=.5?g[4]:g[3],wp=Math.max(pH,1-pH);
+  const conf=wp>=.75?[3,'Strong pick']:wp>=.62?[2,'Solid pick']:wp>=.55?[1,'Lean']:[0,'Toss-up'];
+  const mWin=r.pH>=.5?g[4]:g[3];
+  return {o,r,pH,win,wp,conf,hs,as,hasV,mWin}}
+function renderPicks(){
+  if(!D.schedule.length){$('pkTitle').textContent='No games left on the schedule';$('pkSub').textContent='';$('pkGlance').innerHTML='';$('pkBox').innerHTML='';return}
+  const w0=D.schedule[0][0],typ=D.schedule[0][11];
+  const gs=D.schedule.filter(g=>g[0]===w0&&g[11]===typ).slice().sort((a,b)=>(a[1]+a[2]).localeCompare(b[1]+b[2]));
+  const day=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  $('pkTitle').textContent=(typ==='REG'?'Week '+w0:({WC:'Wild Card',DIV:'Divisional round',CON:'Conference championships',SB:'Super Bowl'}[typ]||typ))+' picks';
+  const d0=gs[0][1],d1=gs[gs.length-1][1];
+  $('pkSub').textContent=`${day(d0)}${d1!==d0?' – '+day(d1):''} · ${gs.length} game${gs.length===1?'':'s'}`+(D.weather?` · weather updated ${D.weather.fetched}`:'');
+  const P=gs.map(g=>({g,b:bestPick(g)}));
+  $('pkGlance').innerHTML=P.map(({g,b},i)=>`<a href="#pk${i}" data-jump="pk${i}"><span class="sw" style="background:${COL[b.win]}"></span>${esc(b.win)} <small>${pct(b.wp)}</small></a>`).join('');
+  $('pkBox').innerHTML=P.map(({g,b},i)=>{
+    const a=g[3],h=g[4],pa=1-b.pH,ph=b.pH;
+    const row=(t,p,isW)=>`<div class="tmr${isW?' win':''}"><span class="sw" style="background:${COL[t]}"></span><span>${tn(t)}${isW?'<span class="tag">PICK</span>':''}</span><span class="pc">${pct(p)}</span></div>`;
+    const vegas=b.r.line!=null?`Vegas ${esc(spreadTxt(b.r.line,a,h))}${b.r.tot!=null?', total '+b.r.tot:''}`:'No Vegas line yet';
+    const dis=b.hasV&&b.mWin!==b.win?`<p class="facts note">The model alone leans ${esc(nm(b.mWin))} (${pct(Math.max(b.r.pH,1-b.r.pH))}).</p>`:'';
+    const qb=[g[12]&&(g[12]+(b.r.ba?' (backup)':'')),g[13]&&(g[13]+(b.r.bh?' (backup)':''))].filter(Boolean).join(' vs ');
+    return `<article class="pick" id="pk${i}" data-a="${esc(a)}" data-h="${esc(h)}" tabindex="0" aria-label="${esc(nm(a))} at ${esc(nm(h))}: pick ${esc(nm(b.win))} ${pct(b.wp)}">
+      <div class="when"><span>${esc(day(g[1]))} · ${esc(kick(g[2]))}</span><span>${g[5]?'Neutral site':esc(a+' at '+h)}</span></div>
+      ${row(a,pa,b.win===a)}<div class="pbar" aria-hidden="true"><i style="width:${(pa*100).toFixed(1)}%;background:${COL[a]}"></i><i style="width:${(ph*100).toFixed(1)}%;background:${COL[h]}"></i></div>${row(h,ph,b.win===h)}
+      <p class="verdict">${esc(nick(b.win))} win<span class="conf c${b.conf[0]}">${b.conf[1]}</span></p>
+      <p class="facts">Projected score <b>${esc(b.win)} ${Math.max(b.hs,b.as)}–${Math.min(b.hs,b.as)}</b> · ${vegas}</p>${dis}
+      ${qb?`<p class="facts note">QBs: ${esc(qb)}</p>`:''}
+      ${wxLine(g,b.o)}
+    </article>`}).join('');
+}
+
 /* ---------- slate & results ---------- */
 function renderSlate(){
   const weeks=[...new Set(D.schedule.map(g=>g[0]))].slice(0,3);
   $('slateBox').innerHTML=weeks.length?weeks.map(w=>{
     const gs=D.schedule.filter(g=>g[0]===w);
-    return `<div class="wk"><h3>${gs[0][11]==='REG'?'Week '+w:esc(gs[0][11])}</h3><div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Game</th><th>Pick</th><th class="n">Win</th><th class="n">Score</th><th>Model / Vegas spread</th><th class="n">Total M / V</th><th class="n">Edge</th><th>QBs</th></tr></thead><tbody>${gs.map(g=>{
-      const r=predict(g[3],g[4],{neutral:g[5],line:g[6],tot:g[7],rest:g[8],roof:g[9],qbA:g[12]||null,qbH:g[13]||null});const win=r.pH>=.5?g[4]:g[3];
+    return `<div class="wk"><h3>${gs[0][11]==='REG'?'Week '+w:esc(gs[0][11])}</h3><div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Game</th><th>Model pick</th><th class="n">Win</th><th class="n">Score</th><th>Model / Vegas spread</th><th class="n">Total M / V</th><th class="n">Edge</th><th>Weather</th><th>QBs</th></tr></thead><tbody>${gs.map(g=>{
+      const r=predict(g[3],g[4],gameOpts(g));const win=r.pH>=.5?g[4]:g[3];
       const d=new Date(g[1]+'T12:00:00');const day=d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
       const ed=r.line!=null?(r.m-r.line):null;
-      return `<tr class="click" data-a="${esc(g[3])}" data-h="${esc(g[4])}" tabindex="0"><td>${esc(day)} ${esc(g[2])}</td><td><b>${esc(g[3])}</b> at <b>${esc(g[4])}</b></td><td><span class="sw" style="background:${COL[win]}"></span>${esc(win)}</td><td class="n">${pct(Math.max(r.pH,1-r.pH))}</td><td class="n">${r.as}–${r.hs}</td><td>${esc(spreadTxt(r.m,g[3],g[4]))} / ${r.line!=null?esc(spreadTxt(r.line,g[3],g[4])):'—'}</td><td class="n">${r.t.toFixed(1)} / ${r.tot??'—'}</td><td class="n">${ed==null?'—':(Math.abs(ed)<.5?'—':esc((ed>0?g[4]:g[3])+' '+Math.abs(ed).toFixed(1)))}</td><td>${esc([g[12]&&(g[12]+(r.ba?' (backup)':'')),g[13]&&(g[13]+(r.bh?' (backup)':''))].filter(Boolean).join(' vs ')||'TBD')}</td></tr>`}).join('')}</tbody></table></div></div>`}).join(''):'<p>No games left on the schedule.</p>';
+      return `<tr class="click" data-a="${esc(g[3])}" data-h="${esc(g[4])}" tabindex="0"><td>${esc(day)} ${esc(g[2])}</td><td><b>${esc(g[3])}</b> at <b>${esc(g[4])}</b></td><td><span class="sw" style="background:${COL[win]}"></span>${esc(win)}</td><td class="n">${pct(Math.max(r.pH,1-r.pH))}</td><td class="n">${r.as}–${r.hs}</td><td>${esc(spreadTxt(r.m,g[3],g[4]))} / ${r.line!=null?esc(spreadTxt(r.line,g[3],g[4])):'—'}</td><td class="n">${r.t.toFixed(1)} / ${r.tot??'—'}</td><td class="n">${ed==null?'—':(Math.abs(ed)<.5?'—':esc((ed>0?g[4]:g[3])+' '+Math.abs(ed).toFixed(1)))}</td><td>${esc(wxShort(g))}</td><td>${esc([g[12]&&(g[12]+(r.ba?' (backup)':'')),g[13]&&(g[13]+(r.bh?' (backup)':''))].filter(Boolean).join(' vs ')||'TBD')}</td></tr>`}).join('')}</tbody></table></div></div>`}).join(''):'<p>No games left on the schedule.</p>';
   const rs=D.results.slice().reverse().slice(0,24);
   $('resTbl').innerHTML=`<thead><tr><th>Week</th><th>Final</th><th>Model said</th><th>Called it?</th></tr></thead><tbody>${rs.map(r=>{const m=r[5]-r[3],ok=m===0?null:(r[6]>0)===(m>0);
     return `<tr><td>${r[0]}</td><td>${esc(r[2])} ${r[3]} at ${esc(r[4])} ${r[5]}</td><td>${esc(spreadTxt(r[6],r[2],r[4]))}</td><td class="${ok?'ok':'no'}">${ok==null?'Tie':ok?'Yes':'No'}</td></tr>`}).join('')}</tbody>`;
@@ -460,14 +569,14 @@ async function readShot(file){
 function shotTeach(i){const g=window._shot[i];return teach({a:g.away,h:g.home,as:+g.awayScore,hs:+g.homeScore})}
 
 /* ---------- routing ---------- */
-const VIEWS=['predict','slate','ratings','history','learn','model','guide'];
+const VIEWS=['picks','predict','slate','ratings','history','learn','model','guide'];
 function route(){
-  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'predict';
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'picks';
   document.querySelectorAll('section[data-view]').forEach(s=>s.classList.toggle('on',s.dataset.view===v));
   document.querySelectorAll('#nav a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v));
   if(D)renderView(v);
 }
-function renderView(v){({predict:renderPredict,slate:renderSlate,ratings:renderRatings,history:renderHistory,learn:renderLearn,model:renderModel,guide:renderModel})[v]()}
+function renderView(v){({picks:renderPicks,predict:renderPredict,slate:renderSlate,ratings:renderRatings,history:renderHistory,learn:renderLearn,model:renderModel,guide:renderModel})[v]()}
 function renderAll(){renderLearn();route()}
 
 /* ---------- events ---------- */
@@ -476,14 +585,15 @@ function renderAll(){renderLearn();route()}
 $('btnSwap').addEventListener('click',()=>{const a=$('selA').value,qa=$('selQA').value,qh=$('selQH').value;$('selA').value=$('selH').value;$('selH').value=a;qbFill($('selQA'),$('selA').value,qh==='__backup'?null:qh);qbFill($('selQH'),$('selH').value,qa==='__backup'?null:qa);if(qh==='__backup')$('selQA').value='__backup';if(qa==='__backup')$('selQH').value='__backup';const l=$('inLine').value;if(l!=='')$('inLine').value=-l;const x=$('inAdjA').value;$('inAdjA').value=$('inAdjH').value;$('inAdjH').value=x;$('inRest').value=-$('inRest').value;renderPredict()});
 $('selHist').addEventListener('change',renderHistory);
 document.addEventListener('click',e=>{
-  const tr=e.target.closest('tr[data-a]');if(tr){loadGame(tr.dataset.a,tr.dataset.h);return}
+  const j=e.target.closest('[data-jump]');if(j){e.preventDefault();const t=$(j.dataset.jump);if(t){t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});t.focus({preventScroll:true})}return}
+  const tr=e.target.closest('tr[data-a],article[data-a]');if(tr){loadGame(tr.dataset.a,tr.dataset.h);return}
   const th=e.target.closest('tr[data-hist]');if(th){$('selHist').value=th.dataset.hist;renderHistory();window.scrollTo({top:0});return}
   const u=e.target.closest('[data-undo]');if(u){learned.splice(+u.dataset.undo,1);store.set(learned);boot(true);return}
   const t=e.target.closest('[data-teach]');if(t){$('aiState').textContent=shotTeach(+t.dataset.teach);t.disabled=true;return}
   const o=e.target.closest('[data-open]');if(o){const g=window._shot[+o.dataset.open];loadGame(g.away,g.home);if(g.spread!=null){$('inLine').value=g.spread}if(g.total!=null){$('inTot').value=g.total}renderPredict();return}
   if(e.target.id==='teachAll'){const msgs=window._shot.map((g,i)=>g.final?shotTeach(i):null).filter(Boolean);$('aiState').textContent=msgs.join(' ');return}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest&&e.target.closest('tr[data-a],tr[data-hist]');if(tr)tr.click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'){const tr=e.target.closest&&e.target.closest('tr[data-a],tr[data-hist],article[data-a]');if(tr)tr.click()}});
 $('btnLearn').addEventListener('click',()=>{$('aiState').textContent=teach({a:$('lA').value,h:$('lH').value,as:parseInt($('lAs').value,10),hs:parseInt($('lHs').value,10)});$('lAs').value='';$('lHs').value=''});
 const drop=$('drop');
 ['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('hot')}));

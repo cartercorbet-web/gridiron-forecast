@@ -1,0 +1,41 @@
+name: Weather refresh
+
+on:
+  schedule:
+    # 6:23 AM, 10:23 AM, 2:23 PM and 6:23 PM New York time (winter): fresh forecasts before every kickoff window
+    - cron: "23 11,15,19,23 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data
+  cancel-in-progress: false
+
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Kickoff weather
+        run: |
+          cp nfl_data.json /tmp/previous.json
+          python3 -I weather.py nfl_data.json /tmp/previous.json
+          python3 -c "import json;d=json.load(open('nfl_data.json'));assert len(d['teams'])==32;assert 'weather' in d"
+
+      - name: Publish
+        run: |
+          git config user.name "gridiron-bot"
+          git config user.email "gridiron-bot@users.noreply.github.com"
+          git add nfl_data.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Weather refresh: $(python3 -c "import json;print(json.load(open('nfl_data.json'))['weather']['fetched'])")"
+          git pull --rebase -q origin main
+          git push

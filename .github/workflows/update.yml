@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: retrain
+  group: data
   cancel-in-progress: false
 
 jobs:
@@ -35,6 +35,9 @@ jobs:
       - name: Retrain the model
         run: python3 -I model.py data/games.csv out/
 
+      - name: Kickoff weather
+        run: python3 -I weather.py out/nfl_data.json nfl_data.json
+
       - name: Sanity-check the new data
         run: |
           python3 - <<'EOF'
@@ -55,4 +58,5 @@ jobs:
           git add nfl_data.json
           git diff --cached --quiet && exit 0
           git commit -m "Daily retrain: results through $(python3 -c "import json;print(json.load(open('nfl_data.json'))['lastPlayed'])")"
+          git pull --rebase -q origin main
           git push
