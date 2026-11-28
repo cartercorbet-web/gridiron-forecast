@@ -11,6 +11,7 @@ and failing that the file's previous weather block is kept.
 """
 import json
 import sys
+import time
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -82,8 +83,15 @@ def fetch(points):
     }
     url = 'https://api.open-meteo.com/v1/forecast?' + '&'.join(f'{k}={v}' for k, v in q.items())
     req = urllib.request.Request(url, headers={'User-Agent': 'gridiron-forecast (github.com/cartercorbet-web/gridiron-forecast)'})
-    with urllib.request.urlopen(req, timeout=40) as r:
-        js = json.load(r)
+    for attempt in range(3):  # the service sometimes answers 503 for a moment
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                js = json.load(r)
+            break
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(6)
     js = js if isinstance(js, list) else [js]
     if len(js) != len(points):
         raise RuntimeError('Open-Meteo returned %d locations for %d' % (len(js), len(points)))

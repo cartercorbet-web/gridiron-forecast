@@ -32,11 +32,8 @@ jobs:
           curl -sSL --fail -o data/games.csv https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv
           test "$(wc -l < data/games.csv)" -gt 7000
 
-      - name: Retrain the model
+      - name: Retrain the model and add the kickoff weather
         run: python3 -I model.py data/games.csv out/
-
-      - name: Kickoff weather
-        run: python3 -I weather.py out/nfl_data.json nfl_data.json
 
       - name: Sanity-check the new data
         run: |

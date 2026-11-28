@@ -343,6 +343,36 @@ params = dict(version=2, K=K, HFA=HFA, revert=RV, mov=MOV, decay=DECAY, priorG=P
 out = dict(updated=pd.Timestamp.now(tz='America/New_York').strftime('%Y-%m-%d %H:%M ET'), season=CUR, first=FIRST, last=LAST,
            lastPlayed=cur.gameday.max().strftime('%Y-%m-%d') if len(cur) else '', params=params, backtest=bt, holdout=holdout,
            seasonRec=season_rec, teams=info, schedule=sched, results=results, champs=champs, h2h=h2h)
+
+
+def add_weather(out):
+    """Kickoff weather (2026-11-27). weather.py beside this script fetches every game's stadium forecast from
+    Open-Meteo; where it is not beside it (the claude.ai copy's daily refresh), the latest forecast is copied from
+    the public site. Never fails the run."""
+    import importlib.util, urllib.request
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'weather.py')
+    if os.path.exists(here):
+        try:
+            spec = importlib.util.spec_from_file_location('gf_weather', here)
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            out['weather'] = mod.build(out)
+            return 'Open-Meteo'
+        except Exception as e:
+            print('weather fetch failed:', e)
+    try:
+        url = 'https://raw.githubusercontent.com/cartercorbet-web/gridiron-forecast/main/nfl_data.json'
+        with urllib.request.urlopen(url, timeout=40) as r:
+            w = json.load(r).get('weather')
+        if w:
+            out['weather'] = w
+            return 'public site copy'
+    except Exception as e:
+        print('weather copy failed:', e)
+    return None
+
+
+print('WEATHER', add_weather(out), len(out.get('weather', {}).get('games', {})), 'games')
 with open(os.path.join(OUT, 'nfl_data.json'), 'w') as fh:
     json.dump(out, fh, separators=(',', ':'))
 # export current scoring ratings so the page can be checked against the script
